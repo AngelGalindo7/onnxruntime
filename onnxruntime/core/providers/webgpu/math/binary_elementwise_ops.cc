@@ -555,8 +555,10 @@ void RegisterBinaryElementwiseKernels(KernelRegistry& kernel_registry, bool enab
   RegisterBinaryOp(kernel_registry, "Pow", CreateBinaryOpKernel<Pow>, number_types, {{7, 11}});
   RegisterBinaryOp(kernel_registry, "Pow", CreateBinaryOpKernel<Pow>, number_types, {{12, 12}, {13, 14}, {15, std::nullopt}}, &number_types);
 
-  // PRelu (float) and And (bool) have no int64 form, so they keep their existing type constraints.
-  RegisterBinaryOp(kernel_registry, "PRelu", CreateBinaryOpKernel<PRelu>, float_types, {{7, 8}, {9, 15}, {16, std::nullopt}});
+  // PRelu (float at 7-8, numeric at 9+) and And (bool) have no int64 form,
+  // so they keep their static type constraints.
+  RegisterBinaryOp(kernel_registry, "PRelu", CreateBinaryOpKernel<PRelu>, float_types, {{7, 8}});
+  RegisterBinaryOp(kernel_registry, "PRelu", CreateBinaryOpKernel<PRelu>, number_types, {{9, 15}, {16, std::nullopt}});
   RegisterBinaryOp(kernel_registry, "And", CreateBinaryOpKernel<And>, bool_type, {{7, std::nullopt}});
 }
 

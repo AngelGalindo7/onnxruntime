@@ -746,6 +746,86 @@ TEST_F(ActivationOpTest, PRelu_Float16_Opset16_WebGpu) {
   test.Run(OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
 }
 
+TEST_F(ActivationOpTest, PRelu_Int32_Opset9_WebGpu) {
+  auto webgpu_ep = DefaultWebGpuExecutionProvider();
+  if (webgpu_ep == nullptr) {
+    GTEST_SKIP() << "WebGPU EP is not available in this build.";
+  }
+
+  OpTester test("PRelu", 9);
+
+  // Channel 0 slope 3, channel 1 slope -2. Includes x == 0 (the >= boundary,
+  // which must pass through) and a negative slope.
+  std::vector<int64_t> x_dims{1, 2, 2, 4};
+  test.AddInput<int32_t>("X", x_dims,
+                         {1, -2, 3, -4,
+                          -5, 6, -7, 0,
+                          -1, 2, -3, 4,
+                          5, -6, 7, -8});
+  test.AddInput<int32_t>("slope", {2, 1, 1}, {3, -2});
+  test.AddOutput<int32_t>("Y", x_dims,
+                          {1, -6, 3, -12,
+                           -15, 6, -21, 0,
+                           2, 2, 6, 4,
+                           5, 12, 7, 16});
+
+  std::vector<std::unique_ptr<IExecutionProvider>> execution_providers;
+  execution_providers.push_back(std::move(webgpu_ep));
+  test.Run(OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
+}
+
+TEST_F(ActivationOpTest, PRelu_Uint32_Opset9_WebGpu) {
+  auto webgpu_ep = DefaultWebGpuExecutionProvider();
+  if (webgpu_ep == nullptr) {
+    GTEST_SKIP() << "WebGPU EP is not available in this build.";
+  }
+
+  OpTester test("PRelu", 9);
+
+  // Unsigned values are never negative, so PRelu is the identity: Y == X.
+  // Non-trivial slopes prove the slope branch is never taken.
+  std::vector<int64_t> x_dims{1, 2, 2, 4};
+  std::vector<uint32_t> x{0, 1, 2, 3,
+                          4, 5, 6, 7,
+                          8, 9, 10, 11,
+                          12, 13, 14, 15};
+  test.AddInput<uint32_t>("X", x_dims, x);
+  test.AddInput<uint32_t>("slope", {2, 1, 1}, {7, 9});
+  test.AddOutput<uint32_t>("Y", x_dims, x);
+
+  std::vector<std::unique_ptr<IExecutionProvider>> execution_providers;
+  execution_providers.push_back(std::move(webgpu_ep));
+  test.Run(OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
+}
+
+TEST_F(ActivationOpTest, PRelu_Int32_Opset16_WebGpu) {
+  auto webgpu_ep = DefaultWebGpuExecutionProvider();
+  if (webgpu_ep == nullptr) {
+    GTEST_SKIP() << "WebGPU EP is not available in this build.";
+  }
+
+  OpTester test("PRelu", 16);
+
+  // Last dim 3 (not a multiple of 4) to exercise the vec4 tail path,
+  // matching PRelu_Float16_Opset16_WebGpu.
+  std::vector<int64_t> x_dims{1, 2, 2, 3};
+  test.AddInput<int32_t>("X", x_dims,
+                         {5, -5, 0,
+                          -1, 2, -3,
+                          -2, 7, -8,
+                          9, -10, 11});
+  test.AddInput<int32_t>("slope", {2, 1, 1}, {4, -3});
+  test.AddOutput<int32_t>("Y", x_dims,
+                          {5, -20, 0,
+                           -4, 2, -12,
+                           6, 7, 24,
+                           9, 30, 11});
+
+  std::vector<std::unique_ptr<IExecutionProvider>> execution_providers;
+  execution_providers.push_back(std::move(webgpu_ep));
+  test.Run(OpTester::ExpectResult::kExpectSuccess, "", {}, nullptr, &execution_providers);
+}
+
 TEST_F(ActivationOpTest, Softplus) {
   TestActivationOp<float>("Softplus",
                           input_values,
